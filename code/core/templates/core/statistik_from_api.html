@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Analitik Poliklinik (API) — SimpleClinic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --brand: #0f766e;
+      --brand-light: #f0fdfa;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sidebar {
+      width: 260px; background: var(--bg-surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0;
+    }
+    .brand-header {
+      padding: 20px 24px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .brand-logo {
+      width: 32px; height: 32px; background: var(--brand); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; color: #fff;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+    .nav-section { padding: 20px 16px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .nav-list { list-style: none; padding: 0 12px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 6px;
+      font-size: 13.5px; font-weight: 500; color: var(--text-secondary); text-decoration: none;
+    }
+    .nav-link svg { width: 17px; height: 17px; stroke-width: 1.75; color: var(--text-muted); }
+    .nav-link:hover { background: var(--bg-subtle); color: var(--text-main); }
+    .nav-link.active { background: var(--brand-light); color: var(--brand); font-weight: 600; }
+    .nav-link.active svg { color: var(--brand); }
+    .sidebar-footer {
+      margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between;
+    }
+    .status-dot { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: #059669; font-weight: 500; }
+    .status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+
+    .main-area { margin-left: 260px; flex: 1; display: flex; flex-direction: column; }
+    .topbar {
+      height: 60px; background: var(--bg-surface); border-bottom: 1px solid var(--border);
+      padding: 0 32px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .breadcrumb { font-size: 13px; color: var(--text-secondary); display: flex; gap: 8px; }
+    .breadcrumb strong { color: var(--text-main); font-weight: 600; }
+    .sync-status { font-family: var(--mono); font-size: 11.5px; color: var(--text-muted); }
+
+    .content { padding: 32px; max-width: 1200px; width: 100%; }
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .page-header p { font-size: 13.5px; color: var(--text-secondary); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+    .kpi-label { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; }
+    .kpi-value { font-size: 22px; font-weight: 700; font-family: var(--mono); color: var(--text-main); }
+
+    .columns { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
+    .panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+    .panel-header {
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-title { font-size: 14px; font-weight: 600; }
+    .panel-meta { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+
+    .data-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+    }
+    .data-row:last-child { border-bottom: none; }
+    .row-title { font-size: 13.5px; font-weight: 600; color: var(--text-main); }
+    .row-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .price-pill {
+      font-family: var(--mono); font-size: 12px; font-weight: 600;
+      padding: 4px 10px; border-radius: 4px;
+      background: var(--brand-light); color: var(--brand);
+    }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; divide-x: 1px solid var(--border); }
+    .compare-col { padding: 16px 20px; }
+    .compare-col:first-child { border-right: 1px solid var(--border); }
+    .compare-label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 10px; }
+    .mini-item { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; }
+    .mini-item strong { font-family: var(--mono); font-size: 12.5px; }
+
+    @media (max-width: 960px) {
+      .sidebar { display: none; }
+      .main-area { margin-left: 0; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .columns { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand-header">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">SimpleClinic</div>
+        <div class="brand-sub">v1.0 • Django ORM</div>
+      </div>
+    </div>
+
+    <div class="nav-section">Menu Utama</div>
+    <ul class="nav-list">
+      <li>
+        <a href="/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Overview & API
+        </a>
+      </li>
+      <li>
+        <a href="/statistik/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Statistik Server-Side
+        </a>
+      </li>
+      <li>
+        <a href="/statistik-api/" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          Analitik Poliklinik (API)
+        </a>
+      </li>
+    </ul>
+
+    <div class="nav-section">Sistem & Diagnostik</div>
+    <ul class="nav-list">
+      <li>
+        <a href="/silk/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Django Silk Profiler
+        </a>
+      </li>
+      <li>
+        <a href="/admin/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Django Administration
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <span>PostgreSQL 17</span>
+      <span class="status-dot">Connected</span>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>SimpleClinic</span>
+        <span>/</span>
+        <strong>Analitik Layanan Poliklinik (Asynchronous Fetch)</strong>
+      </div>
+      <div class="sync-status" id="status">Menyinkronkan...</div>
+    </header>
+
+    <main class="content">
+      <div class="page-header">
+        <h1>Analitik Tarif & Distribusi Antrean Poliklinik</h1>
+        <p>Mengonsumsi agregasi <code>Max</code>, <code>Min</code>, <code>Avg</code>, dan anotasi <code>Count('patientqueue')</code> dari endpoint <code>/polyclinic-stat/</code>.</p>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Unit Poliklinik</div>
+          <div class="kpi-value" id="stat-poli">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Rata-rata Tarif Konsultasi</div>
+          <div class="kpi-value" id="stat-avg">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tarif Layanan Minimum</div>
+          <div class="kpi-value" id="stat-min">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tarif Layanan Maksimum</div>
+          <div class="kpi-value" id="stat-max">—</div>
+        </div>
+      </section>
+
+      <div class="columns">
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Poliklinik Berdasarkan Utilitas Antrean Tertinggi</span>
+              <span class="panel-meta" id="popular-count">—</span>
+            </div>
+            <div id="popular-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Poliklinik Berdasarkan Utilitas Antrean Terendah</span>
+              <span class="panel-meta">Order by Asc</span>
+            </div>
+            <div id="unpopular-list"></div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Komparasi Tarif Layanan (Rp)</span>
+              <span class="panel-meta">Chart.js Visualization</span>
+            </div>
+            <div style="padding: 20px;">
+              <canvas id="poliChart" height="200"></canvas>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Ekstrem Tarif Poliklinik</span>
+              <span class="panel-meta">Filter ORM</span>
+            </div>
+            <div class="compare-grid">
+              <div class="compare-col">
+                <div class="compare-label">Tarif Terendah</div>
+                <div id="cheapest-list"></div>
+              </div>
+              <div class="compare-col">
+                <div class="compare-label">Tarif Tertinggi</div>
+                <div id="expensive-list"></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const fmt = (n) => {
+      if (n === null || n === undefined) return '—';
+      const x = Number(n);
+      return isNaN(x) ? String(n) : 'Rp ' + Math.round(x).toLocaleString('id-ID');
+    };
+
+    const norm = (it) => (it && it.fields) ? { id: it.pk, ...it.fields } : (it || {});
+
+    function renderRows(containerId, items) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      if (!items || !items.length) {
+        el.innerHTML = '<div class="data-row"><span class="row-sub">Tidak ada data</span></div>';
+        return;
+      }
+      items.map(norm).forEach(it => {
+        const row = document.createElement('div');
+        row.className = 'data-row';
+        row.innerHTML = `
+          <div>
+            <div class="row-title">${it.name || '-'}</div>
+            <div class="row-sub">${it.description || ''}</div>
+          </div>
+          <span class="price-pill">${fmt(it.price)}</span>
+        `;
+        el.appendChild(row);
+      });
+    }
+
+    function renderMini(containerId, items) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      (items || []).map(norm).forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'mini-item';
+        div.innerHTML = `<span>${it.name}</span><strong>${fmt(it.price)}</strong>`;
+        el.appendChild(div);
+      });
+    }
+
+    let chart = null;
+    function drawChart(items) {
+      const ctx = document.getElementById('poliChart').getContext('2d');
+      if (chart) chart.destroy();
+      const list = (items || []).map(norm);
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: list.map(i => i.name),
+          datasets: [{
+            label: 'Tarif (Rp)',
+            data: list.map(i => Number(i.price || 0)),
+            backgroundColor: '#0f766e',
+            borderRadius: 4,
+            barThickness: 28
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, border: { dash: [4, 4] }, grid: { color: '#f1f5f9' } }
+          }
+        }
+      });
+    }
+
+    async function init() {
+      const statusEl = document.getElementById('status');
+      try {
+        const res = await fetch('/polyclinic-stat/', { cache: 'no-store' });
+        const data = await res.json();
+        const st = data.stats || {};
+        document.getElementById('stat-poli').textContent = data.polyclinic_count ?? '0';
+        document.getElementById('stat-avg').textContent = fmt(st.avg_price);
+        document.getElementById('stat-min').textContent = fmt(st.min_price);
+        document.getElementById('stat-max').textContent = fmt(st.max_price);
+
+        renderRows('popular-list', data.popular);
+        renderRows('unpopular-list', data.unpopular);
+        renderMini('cheapest-list', data.cheapest);
+        renderMini('expensive-list', data.expensive);
+        drawChart(data.popular);
+
+        document.getElementById('popular-count').textContent = (data.popular?.length ?? 0) + ' Records';
+        statusEl.textContent = 'Synced • ' + new Date().toLocaleTimeString('id-ID');
+      } catch (e) {
+        statusEl.textContent = 'Sync Error';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

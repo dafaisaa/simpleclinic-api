@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portal Pasien & Antrean Online — SimpleClinic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-sec: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --brand: #0f766e;
+      --brand-hover: #115e59;
+      --brand-soft: #f0fdfa;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Public Patient Header */
+    .public-nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none; color: var(--text-main);
+    }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--brand); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-name { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .brand-tag { font-size: 12px; color: var(--text-muted); }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .user-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--brand-soft); border: 1px solid #99f6e4;
+      color: var(--brand); padding: 6px 12px; border-radius: 99px;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .btn-logout {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-sec); padding: 6px 12px; border-radius: 6px;
+      font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: var(--sans);
+    }
+    .btn-logout:hover { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+    .container {
+      max-width: 1120px; width: 100%; margin: 0 auto;
+      padding: 32px 24px 60px; flex: 1;
+    }
+    .hero-banner { margin-bottom: 24px; }
+    .hero-banner h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .hero-banner p { font-size: 14px; color: var(--text-sec); line-height: 1.5; }
+
+    .alert-error {
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      padding: 14px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 500;
+      margin-bottom: 24px;
+    }
+
+    /* Digital Queue Ticket Card */
+    .ticket-card {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      color: #fff; border-radius: 14px; padding: 24px 28px;
+      margin-bottom: 28px; display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 20px;
+      box-shadow: 0 12px 28px rgba(15, 118, 110, 0.2);
+    }
+    .ticket-left .t-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; font-weight: 600; }
+    .ticket-left h2 { font-size: 22px; font-weight: 700; margin: 4px 0 6px; }
+    .ticket-left p { font-size: 13.5px; opacity: 0.9; }
+    .ticket-metrics { display: flex; gap: 16px; flex-wrap: wrap; }
+    .t-box {
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 12px 18px; border-radius: 10px; text-align: center; min-width: 130px;
+    }
+    .t-box small { display: block; font-size: 11px; opacity: 0.85; margin-bottom: 4px; text-transform: uppercase; }
+    .t-box strong { font-family: var(--mono); font-size: 20px; font-weight: 700; color: #a7f3d0; }
+
+    /* Grid Layout */
+    .patient-grid {
+      display: grid; grid-template-columns: 1.02fr 0.98fr;
+      gap: 24px; align-items: start;
+    }
+    @media (max-width: 880px) { .patient-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+    .card-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-title { font-size: 14.5px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+
+    /* Auth Tabs */
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border); background: var(--subtle);
+    }
+    .auth-tab {
+      padding: 13px; text-align: center; font-size: 13.5px; font-weight: 600;
+      color: var(--text-sec); cursor: pointer; border: none; background: transparent;
+      border-bottom: 2px solid transparent; font-family: var(--sans);
+    }
+    .auth-tab.active {
+      background: var(--surface); color: var(--brand); border-bottom-color: var(--brand);
+    }
+
+    /* Polyclinic Filter Tabs for Queue Monitor */
+    .poli-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 16px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .poli-tab-btn {
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sec);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .poli-tab-btn:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+    .poli-tab-btn.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+    .poli-info-bar {
+      padding: 10px 16px;
+      background: var(--brand-soft);
+      border-bottom: 1px solid #ccfbf1;
+      font-size: 12px;
+      color: var(--brand);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    form { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 12.5px; font-weight: 600; color: var(--text-main); }
+    .hint { font-size: 11.5px; color: var(--text-muted); }
+    input, select, textarea {
+      font-family: var(--sans); font-size: 13.5px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 8px; color: var(--text-main);
+      background: var(--surface); outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+    }
+    .btn-primary {
+      background: var(--brand); color: #fff; border: none; border-radius: 8px;
+      padding: 12px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--brand-hover); }
+
+    .demo-box {
+      margin: 0 20px 20px; padding: 12px 14px; background: var(--brand-soft);
+      border: 1px dashed #5eead4; border-radius: 8px; font-size: 12px; color: var(--brand);
+    }
+    .demo-box code { font-family: var(--mono); font-weight: 700; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left; padding: 10px 16px; background: var(--subtle);
+      color: var(--text-sec); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 11px 16px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    .q-number { font-family: var(--mono); font-weight: 700; color: var(--brand); }
+    .eta-badge {
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+      color: #0369a1; background: #e0f2fe; padding: 3px 8px; border-radius: 6px;
+      display: inline-block;
+    }
+    .role-tag {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+      padding: 2px 7px; border-radius: 4px; text-transform: uppercase;
+    }
+    .role-vip { background: #fef3c7; color: #b45309; }
+    .role-bpj { background: #dcfce7; color: #15803d; }
+    .role-reg { background: #f1f5f9; color: #475569; }
+
+    footer {
+      border-top: 1px solid var(--border); background: var(--surface);
+      padding: 16px 24px; font-size: 12px; color: var(--text-muted);
+    }
+    .footer-inner {
+      max-width: 1120px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .staff-link { color: var(--text-muted); text-decoration: none; }
+    .staff-link:hover { color: var(--brand); text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="public-nav">
+    <div class="nav-container">
+      <a href="/antrean/" class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">SimpleClinic Kesehatan</div>
+          <div class="brand-tag">Portal Layanan Mandiri Pasien</div>
+        </div>
+      </a>
+
+      <div class="nav-right">
+        {% if user.is_authenticated %}
+          <div class="user-pill">
+            <span>Pasien: {{ user.first_name|default:user.username }} ({{ user.username }})</span>
+          </div>
+          <form method="POST" action="/antrean/" style="padding:0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="logout" />
+            <button type="submit" class="btn-logout">Keluar (Logout)</button>
+          </form>
+        {% else %}
+          <span style="font-size:12.5px; color:var(--text-sec);">Prioritas Layanan: <strong>VIP &rarr; Reguler &rarr; BPJS</strong></span>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-banner">
+      <h1>Pendaftaran Antrean & Monitor Panggilan Per Poliklinik</h1>
+      <p>Pilih poliklinik tujuan Anda dan pantau urutan antrean serta estimasi waktu panggilan dokter secara terpisah untuk masing-masing poliklinik.</p>
+    </div>
+
+    {% if pesan_error %}
+    <div class="alert-error">{{ pesan_error }}</div>
+    {% endif %}
+
+    {% if tiket_terbaru %}
+    <div class="ticket-card">
+      <div class="ticket-left">
+        <span class="t-label">Tiket Antrean Pemeriksaan Resmi</span>
+        <h2>{{ tiket_terbaru.poliklinik }} — {{ tiket_terbaru.dokter }}</h2>
+        <p>Pasien: <strong>{{ user.first_name }} {{ user.last_name }}</strong> ({{ tiket_terbaru.kategori }})</p>
+      </div>
+      <div class="ticket-metrics">
+        <div class="t-box">
+          <small>Nomor Tiket</small>
+          <strong>#{{ tiket_terbaru.nomor_tiket }}</strong>
+        </div>
+        <div class="t-box">
+          <small>Urutan di Poli</small>
+          <strong>Ke-{{ tiket_terbaru.urutan_poli }}</strong>
+        </div>
+        <div class="t-box">
+          <small>Estimasi Dipanggil</small>
+          <strong>{{ tiket_terbaru.estimasi_jam }}</strong>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="patient-grid">
+      <!-- KOLOM KIRI: LOGIN / FORM AMBIL ANTREAN -->
+      <div>
+        {% if not user.is_authenticated %}
+        <div class="card">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab active" id="tab-login-btn" onclick="switchAuthTab('login')">Masuk (Pasien Terdaftar)</button>
+            <button type="button" class="auth-tab" id="tab-reg-btn" onclick="switchAuthTab('register')">Daftar Pasien Baru</button>
+          </div>
+
+          <div id="form-login-wrap">
+            <form method="POST" action="/antrean/">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="login" />
+              <div class="field">
+                <label>Username / ID Pasien</label>
+                <input type="text" name="username" placeholder="Masukkan username (contoh: pasien_rina)" required />
+              </div>
+              <div class="field">
+                <label>Kata Sandi (Password)</label>
+                <input type="password" name="password" placeholder="Masukkan password" required />
+              </div>
+              <button type="submit" class="btn-primary">Masuk untuk Mengambil Antrean</button>
+            </form>
+            <div class="demo-box">
+              <strong>Akun Pasien Demo (dari CSV):</strong><br/>
+              Username: <code>pasien_rina</code>, <code>pasien_agus</code>, atau <code>pasien_deni</code> | Password: <code>12345</code>
+            </div>
+          </div>
+
+          <div id="form-reg-wrap" style="display: none;">
+            <form method="POST" action="/antrean/">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="register" />
+              <div class="form-row">
+                <div class="field">
+                  <label>Username Baru *</label>
+                  <input type="text" name="username" placeholder="contoh: pasien_budi" required />
+                </div>
+                <div class="field">
+                  <label>Password *</label>
+                  <input type="password" name="password" placeholder="Buat password" required />
+                </div>
+              </div>
+              <div class="field">
+                <label>Nama Lengkap Sesuai KTP *</label>
+                <input type="text" name="fullname" placeholder="Contoh: Budi Hartono" required />
+              </div>
+              <div class="field">
+                <label>Alamat Email</label>
+                <input type="email" name="email" placeholder="budi@email.com" />
+              </div>
+              <button type="submit" class="btn-primary">Buat Akun & Lanjut Ambil Antrean</button>
+            </form>
+          </div>
+        </div>
+
+        {% else %}
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Formulir Pengambilan Nomor Antrean</span>
+            <span class="card-sub">Real-Time WIB</span>
+          </div>
+          <form method="POST" action="/antrean/">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="ambil_antrean" />
+
+            <div class="field">
+              <label>Nama Pasien Terautentikasi</label>
+              <input type="text" value="{{ user.first_name }} {{ user.last_name }} (@{{ user.username }})" disabled style="background: var(--subtle); color: var(--text-sec);" />
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label>Pilih Poliklinik Tujuan *</label>
+                <select name="polyclinic_id" id="select-poli" onchange="filterPoliQueue(this.options[this.selectedIndex].dataset.name)" required>
+                  {% for poli in polyclinics %}
+                  <option value="{{ poli.id }}" data-name="{{ poli.name }}">{{ poli.name }} — Rp {{ poli.price }} ({{ poli.doctor.first_name }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label>Kategori Penjaminan (Prioritas) *</label>
+                <select name="roles" required>
+                  <option value="reg">Reguler / Mandiri (Prioritas 2 • Tarif Normal)</option>
+                  <option value="bpj">BPJS Kesehatan (Prioritas 3 • Gratis Rp 0)</option>
+                  <option value="vip">Eksekutif VIP (Prioritas 1 Fast-Track • +Rp 50rb)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Keluhan Kesehatan / Gejala Awal</label>
+              <textarea name="keluhan" rows="2" placeholder="Tuliskan keluhan Anda untuk dicatat ke Rekam Medis dokter pemeriksa..."></textarea>
+              <span class="hint">Pasien VIP otomatis mendapat prioritas panggilan pertama di poliklinik yang dipilih.</span>
+            </div>
+
+            <button type="submit" class="btn-primary">Ambil Nomor Antrean Sekarang</button>
+          </form>
+        </div>
+
+        <!-- Riwayat Tiket Antrean Milik Pasien -->
+        <div class="card" style="margin-top: 20px;">
+          <div class="card-header">
+            <span class="card-title">Tiket Antrean Saya ({{ user.first_name|default:user.username }})</span>
+            <span class="card-sub">Semua Poliklinik</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Tiket</th>
+                <th>Poliklinik & Layanan</th>
+                <th>Urutan</th>
+                <th>Estimasi Jam</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for mq in my_queues %}
+              <tr>
+                <td class="q-number">#Q-{{ mq.id }}</td>
+                <td>
+                  <strong>{{ mq.poli_name }}</strong>
+                  <div style="font-size:11px; color:var(--text-sec);">{{ mq.biaya_str }}</div>
+                </td>
+                <td>Ke-{{ mq.urutan_poli }}</td>
+                <td><span class="eta-badge">{{ mq.estimasi_jam }}</span></td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" style="text-align:center; color:var(--text-muted);">Anda belum memiliki antrean aktif.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- KOLOM KANAN: MONITOR ANTREAN PER POLIKLINIK (TAB FILTER) -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Monitor Antrean & Estimasi Panggilan</span>
+          <span class="card-sub">Filter Per Poliklinik</span>
+        </div>
+
+        <!-- Tab Pilihan Poliklinik -->
+        <div class="poli-tabs">
+          {% for poli in polyclinics %}
+          <button type="button"
+                  class="poli-tab-btn {% if forloop.first %}active{% endif %}"
+                  data-poliname="{{ poli.name }}"
+                  data-doctor="{{ poli.doctor.first_name }} {{ poli.doctor.last_name }}"
+                  data-price="Rp {{ poli.price }}"
+                  onclick="filterPoliQueue('{{ poli.name }}')">
+            {{ poli.name }}
+          </button>
+          {% endfor %}
+        </div>
+
+        <!-- Bar Info Dokter & Tarif untuk Poli yang Sedang Dipilih -->
+        <div class="poli-info-bar">
+          <span id="active-poli-doc">Dokter Penanggung Jawab: —</span>
+          <strong id="active-poli-price" style="font-family: var(--mono);">Tarif Dasar: —</strong>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Urutan</th>
+              <th>No. Tiket</th>
+              <th>Nama Pasien</th>
+              <th>Kategori</th>
+              <th>Estimasi Dipanggil</th>
+            </tr>
+          </thead>
+          <tbody id="queue-table-body">
+            {% for q in queues %}
+            <tr class="queue-row" data-poli="{{ q.poli_name }}" {% if q.is_mine %}style="background: #f0fdfa;"{% endif %}>
+              <td style="font-weight: 700; color: var(--text-sec);">Ke-{{ q.urutan_poli }}</td>
+              <td class="q-number">#Q-{{ q.id }}</td>
+              <td>
+                {{ q.user_first_name }}
+                {% if q.is_mine %}<strong style="color:var(--brand); font-size:11px;">(Anda)</strong>{% endif %}
+              </td>
+              <td><span class="role-tag role-{{ q.roles }}">{{ q.roles }}</span></td>
+              <td><span class="eta-badge">{{ q.estimasi_jam }}</span></td>
+            </tr>
+            {% endfor %}
+            <tr id="empty-poli-row" style="display: none;">
+              <td colspan="5" style="text-align:center; padding: 24px; color:var(--text-muted);">
+                Belum ada antrean pasien di poliklinik ini.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>&copy; 2026 SimpleClinic E-Health System • Prioritas Antrean: VIP (Fast-Track) &rarr; Reguler &rarr; BPJS.</span>
+      <a href="/" class="staff-link">Portal Internal Staf &rarr;</a>
+    </div>
+  </footer>
+
+  <script>
+    function switchAuthTab(mode) {
+      const loginWrap = document.getElementById('form-login-wrap');
+      const regWrap = document.getElementById('form-reg-wrap');
+      const loginBtn = document.getElementById('tab-login-btn');
+      const regBtn = document.getElementById('tab-reg-btn');
+      if (mode === 'login') {
+        loginWrap.style.display = 'block';
+        regWrap.style.display = 'none';
+        loginBtn.classList.add('active');
+        regBtn.classList.remove('active');
+      } else {
+        loginWrap.style.display = 'none';
+        regWrap.style.display = 'block';
+        regBtn.classList.add('active');
+        loginBtn.classList.remove('active');
+      }
+    }
+
+    function filterPoliQueue(poliName) {
+      const buttons = document.querySelectorAll('.poli-tab-btn');
+      const rows = document.querySelectorAll('.queue-row');
+      const emptyRow = document.getElementById('empty-poli-row');
+      const docEl = document.getElementById('active-poli-doc');
+      const priceEl = document.getElementById('active-poli-price');
+
+      buttons.forEach(btn => {
+        if (btn.dataset.poliname === poliName) {
+          btn.classList.add('active');
+          docEl.textContent = 'Dokter: ' + btn.dataset.doctor;
+          priceEl.textContent = 'Tarif Dasar: ' + btn.dataset.price;
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      let visibleCount = 0;
+      rows.forEach(row => {
+        if (row.dataset.poli === poliName) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      emptyRow.style.display = (visibleCount === 0) ? '' : 'none';
+    }
+
+    // Saat halaman pertama kali dibuka: tampilkan tab poliklinik dari tiket terbaru atau poliklinik pertama
+    window.addEventListener('DOMContentLoaded', () => {
+      const defaultPoli = "{{ tiket_terbaru.poliklinik|default:'' }}";
+      const firstBtn = document.querySelector('.poli-tab-btn');
+      if (defaultPoli) {
+        filterPoliQueue(defaultPoli);
+      } else if (firstBtn) {
+        filterPoliQueue(firstBtn.dataset.poliname);
+      }
+    });
+  </script>
+</body>
+</html>

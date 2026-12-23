@@ -1,0 +1,9 @@
+django
+psycopg2-binary
+pillow
+django-silk
+django-ninja
+PyJWT
+gunicorn
+whitenoise
+dj-database-url

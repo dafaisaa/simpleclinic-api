@@ -1,0 +1,28 @@
+services:
+  django:
+    container_name: simpleclinic_app
+    build: .
+    #command: sleep infinity
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./code:/code
+    ports:
+      - "8008:8000"
+    depends_on:
+      - postgres
+
+  postgres:
+    container_name: simpleclinic_db
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: clinic_db
+      POSTGRES_USER: clinic_user
+      POSTGRES_PASSWORD: clinic_password
+    ports:
+      - "5533:5432"
+    volumes:
+      - clinic_pgdata:/var/lib/postgresql/data
+
+volumes:
+  clinic_pgdata:

@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SimpleClinic — Clinical Operations & ORM Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-hover: #cbd5e1;
+      --brand: #0f766e;
+      --brand-light: #f0fdfa;
+      --brand-border: #99f6e4;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 20;
+    }
+    .brand-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 32px; height: 32px;
+      background: var(--brand);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; color: var(--text-main); }
+    .brand-sub { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+
+    .nav-section { padding: 20px 16px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .nav-list { list-style: none; padding: 0 12px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 6px;
+      font-size: 13.5px; font-weight: 500; color: var(--text-secondary);
+      text-decoration: none; transition: all 0.15s ease;
+    }
+    .nav-link svg { width: 17px; height: 17px; stroke-width: 1.75; color: var(--text-muted); transition: color 0.15s; }
+    .nav-link:hover { background: var(--bg-subtle); color: var(--text-main); }
+    .nav-link:hover svg { color: var(--text-main); }
+    .nav-link.active { background: var(--brand-light); color: var(--brand); font-weight: 600; }
+    .nav-link.active svg { color: var(--brand); }
+
+    .sidebar-footer {
+      margin-top: auto; padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .status-dot { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: #059669; font-weight: 500; }
+    .status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+
+    /* Main Content Area */
+    .main-area { margin-left: 260px; flex: 1; display: flex; flex-direction: column; }
+    .topbar {
+      height: 60px; background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .breadcrumb { font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+    .breadcrumb strong { color: var(--text-main); font-weight: 600; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 13px; border-radius: 6px; font-size: 13px; font-weight: 500;
+      text-decoration: none; cursor: pointer; transition: all 0.15s; border: 1px solid var(--border);
+      background: var(--bg-surface); color: var(--text-main);
+    }
+    .btn:hover { border-color: var(--border-hover); background: var(--bg-subtle); }
+    .btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .btn-primary:hover { background: #115e59; border-color: #115e59; }
+    .btn svg { width: 15px; height: 15px; }
+
+    .content { padding: 32px; max-width: 1200px; width: 100%; }
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .page-header p { font-size: 13.5px; color: var(--text-secondary); }
+
+    /* KPI Metrics Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .kpi-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 20px;
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .kpi-label { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); }
+    .kpi-icon { width: 32px; height: 32px; border-radius: 6px; background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+    .kpi-value { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; font-family: var(--mono); color: var(--text-main); }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; }
+
+    /* Workspace Split */
+    .workspace { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
+    .panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+    .panel-header {
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-title { font-size: 14px; font-weight: 600; color: var(--text-main); }
+    .panel-badge { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--bg-subtle); color: var(--text-secondary); }
+
+    /* Endpoint Table */
+    .endpoint-list { divide-y: 1px solid var(--border); }
+    .endpoint-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+    .endpoint-row:last-child { border-bottom: none; }
+    .endpoint-row:hover { background: var(--bg-subtle); }
+    .ep-left { display: flex; align-items: center; gap: 10px; }
+    .method-badge {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+      padding: 2px 6px; border-radius: 4px;
+      background: #e0f2fe; color: #0369a1;
+    }
+    .ep-path { font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--text-main); }
+    .ep-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .ep-actions { display: flex; gap: 6px; }
+    .btn-xs {
+      padding: 4px 9px; font-size: 11.5px; font-weight: 500; border-radius: 4px;
+      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
+      cursor: pointer; text-decoration: none; font-family: var(--sans);
+    }
+    .btn-xs:hover { border-color: var(--brand); color: var(--brand); }
+
+    /* Live JSON Inspector */
+    .json-viewer {
+      background: #0f172a; color: #e2e8f0; font-family: var(--mono);
+      font-size: 12px; line-height: 1.55; padding: 18px; flex: 1;
+      overflow: auto; max-height: 390px; white-space: pre-wrap;
+    }
+
+    @media (max-width: 960px) {
+      .sidebar { display: none; }
+      .main-area { margin-left: 0; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .workspace { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand-header">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">SimpleClinic</div>
+        <div class="brand-sub">v1.0 • Django ORM</div>
+      </div>
+    </div>
+
+    <div class="nav-section">Menu Utama</div>
+    <ul class="nav-list">
+      <li>
+        <a href="/" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Overview & API
+        </a>
+      </li>
+      <li>
+        <a href="/statistik/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Statistik Server-Side
+        </a>
+      </li>
+      <li>
+        <a href="/statistik-api/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          Analitik Poliklinik (API)
+        </a>
+      </li>
+    </ul>
+
+    <div class="nav-section">Sistem & Diagnostik</div>
+    <ul class="nav-list">
+      <li>
+        <a href="/silk/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Django Silk Profiler
+        </a>
+      </li>
+      <li>
+        <a href="/admin/" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Django Administration
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <span>PostgreSQL 17</span>
+      <span class="status-dot">Connected</span>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>SimpleClinic</span>
+        <span>/</span>
+        <strong>Dashboard & ORM Console</strong>
+      </div>
+      <div class="topbar-actions">
+        <a href="/antrean/" class="btn" target="_blank">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Lihat Portal Publik Pasien
+        </a>
+        <a href="/silk/" class="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Buka Silk Profiler
+        </a>
+        <a href="/admin/" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Panel Admin
+        </a>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-header">
+        <h1>Clinical Backend & ORM Operations</h1>
+        <p>Arsitektur manajemen poliklinik, rekam medis, dan antrean pasien terintegrasi dengan profiling kueri Django Silk.</p>
+      </div>
+
+      <!-- KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Poliklinik Aktif</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value" id="stat-poli">—</div>
+          <div class="kpi-sub">Terdaftar pada tabel Polyclinic</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Dokter Penanggung Jawab</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value" id="stat-doctors">—</div>
+          <div class="kpi-sub">Relasi ForeignKey aktif</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Pasien Non-Admin</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value" id="stat-patients">—</div>
+          <div class="kpi-sub">Total akun pasien terdaftar</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Rata-rata Tarif Layanan</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value" id="stat-avg">—</div>
+          <div class="kpi-sub">Agregasi Avg('price')</div>
+        </div>
+      </section>
+
+      <!-- Split Workspace: Endpoint Explorer & Live Response Inspector -->
+      <section class="workspace">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Daftar Endpoint ORM & Relasional</span>
+            <span class="panel-badge">7 Routes Active</span>
+          </div>
+          <div class="endpoint-list">
+            <div class="endpoint-row">
+              <div>
+                <div class="ep-left">
+                  <span class="method-badge">GET</span>
+                  <span class="ep-path">/all-polyclinics/</span>
+                </div>
+                <div class="ep-desc">Query relasional seluruh poliklinik beserta objek dokter (select_related)</div>
+              </div>
+              <div class="ep-actions">
+                <button class="btn-xs" onclick="inspectEndpoint('/all-polyclinics/')">Inspect</button>
+                <a href="/all-polyclinics/" class="btn-xs">Buka</a>
+              </div>
+            </div>
+
+            <div class="endpoint-row">
+              <div>
+                <div class="ep-left">
+                  <span class="method-badge">GET</span>
+                  <span class="ep-path">/doctor-polyclinics/</span>
+                </div>
+                <div class="ep-desc">Filter daftar poliklinik yang diampu oleh dokter spesifik</div>
+              </div>
+              <div class="ep-actions">
+                <button class="btn-xs" onclick="inspectEndpoint('/doctor-polyclinics/')">Inspect</button>
+                <a href="/doctor-polyclinics/" class="btn-xs">Buka</a>
+              </div>
+            </div>
+
+            <div class="endpoint-row">
+              <div>
+                <div class="ep-left">
+                  <span class="method-badge">GET</span>
+                  <span class="ep-path">/polyclinic-stat/</span>
+                </div>
+                <div class="ep-desc">Agregasi tarif (Max, Min, Avg) & anotasi jumlah antrean pasien</div>
+              </div>
+              <div class="ep-actions">
+                <button class="btn-xs" onclick="inspectEndpoint('/polyclinic-stat/')">Inspect</button>
+                <a href="/polyclinic-stat/" class="btn-xs">Buka</a>
+              </div>
+            </div>
+
+            <div class="endpoint-row">
+              <div>
+                <div class="ep-left">
+                  <span class="method-badge">GET</span>
+                  <span class="ep-path">/user-stats/</span>
+                </div>
+                <div class="ep-desc">Statistik rasio dokter, kunjungan pasien terbanyak, & pasien tanpa kunjungan</div>
+              </div>
+              <div class="ep-actions">
+                <button class="btn-xs" onclick="inspectEndpoint('/user-stats/')">Inspect</button>
+                <a href="/user-stats/" class="btn-xs">Buka</a>
+              </div>
+            </div>
+
+            <div class="endpoint-row">
+              <div>
+                <div class="ep-left">
+                  <span class="method-badge">GET</span>
+                  <span class="ep-path">/users/</span>
+                </div>
+                <div class="ep-desc">Daftar seluruh pengguna sistem (Dokter, Pasien, & Administrator)</div>
+              </div>
+              <div class="ep-actions">
+                <button class="btn-xs" onclick="inspectEndpoint('/users/')">Inspect</button>
+                <a href="/users/" class="btn-xs">Buka</a>
+              </div>
+            </div>
+
+            <div class="endpoint-row">
+              <div>
+                <div class="ep-left">
+                  <span class="method-badge">GET</span>
+                  <span class="ep-path">/insert-user/</span>
+                </div>
+                <div class="ep-desc">Operasi CRUD get_or_create untuk registrasi pasien pengujian</div>
+              </div>
+              <div class="ep-actions">
+                <button class="btn-xs" onclick="inspectEndpoint('/insert-user/')">Inspect</button>
+                <a href="/insert-user/" class="btn-xs">Buka</a>
+              </div>
+            </div>
+
+            <div class="endpoint-row">
+              <div>
+                <div class="ep-left">
+                  <span class="method-badge">GET</span>
+                  <span class="ep-path">/insert-polyclinic/</span>
+                </div>
+                <div class="ep-desc">Operasi CRUD penambahan unit layanan Poli Jantung</div>
+              </div>
+              <div class="ep-actions">
+                <button class="btn-xs" onclick="inspectEndpoint('/insert-polyclinic/')">Inspect</button>
+                <a href="/insert-polyclinic/" class="btn-xs">Buka</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live JSON Inspector Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Live JSON Response Inspector</span>
+            <span class="panel-badge" id="inspector-endpoint">/polyclinic-stat/</span>
+          </div>
+          <pre class="json-viewer" id="json-output">Memuat respons JSON...</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const fmtRp = (n) => n ? 'Rp ' + Math.round(Number(n)).toLocaleString('id-ID') : '—';
+
+    async function inspectEndpoint(url) {
+      const out = document.getElementById('json-output');
+      const badge = document.getElementById('inspector-endpoint');
+      badge.textContent = url;
+      out.textContent = '// Mengambil data dari ' + url + ' ...';
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = '// Gagal memuat endpoint: ' + err.message;
+      }
+    }
+
+    (async function initDashboard() {
+      try {
+        const res = await fetch('/polyclinic-stat/');
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('stat-poli').textContent = data.polyclinic_count ?? '0';
+          document.getElementById('stat-avg').textContent = fmtRp(data.stats?.avg_price);
+          document.getElementById('json-output').textContent = JSON.stringify(data, null, 2);
+        }
+      } catch (e) {}
+
+      try {
+        const res2 = await fetch('/user-stats/');
+        if (res2.ok) {
+          const ud = await res2.json();
+          document.getElementById('stat-doctors').textContent = ud.total_doctors_with_polyclinic ?? '0';
+          document.getElementById('stat-patients').textContent = ud.total_regular_patients ?? '0';
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

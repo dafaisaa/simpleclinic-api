@@ -1,0 +1,7 @@
+polyclinic_id,user_id,roles
+1,5,bpj
+1,6,reg
+2,5,vip
+2,7,reg
+3,6,bpj
+4,7,vip
